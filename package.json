@@ -1,0 +1,38 @@
+{
+  "name": "patty-king",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "tsx server/local.ts --dev",
+    "build": "next build --webpack",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && playwright test",
+    "start": "tsx server/local.ts",
+    "package": "npm run build && node scripts/package.mjs",
+    "test:api": "tsx --test server/*.test.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1194.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/yesteryear": "^5.3.1",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

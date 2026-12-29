@@ -1,0 +1,736 @@
+/* Keep the reservation ledger independent of the public scroll tour. */
+html:has(.staff-page) {
+  scroll-snap-type: none;
+  scrollbar-width: auto;
+}
+html:has(.staff-page)::-webkit-scrollbar {
+  display: block;
+}
+.staff-page {
+  --paper: #fff8e9;
+  --line: #e2cead;
+  --muted: #735740;
+  --checker: conic-gradient(
+      var(--red) 25%,
+      transparent 0 50%,
+      var(--red) 0 75%,
+      transparent 0
+    )
+    0 0/18px 18px;
+  color: var(--brown);
+  background: var(--paper);
+  min-height: 100dvh;
+  font-size: 15px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.staff-page h1,
+.staff-page h2,
+.staff-stats dd {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.08;
+  text-transform: uppercase;
+  letter-spacing: -0.016em;
+}
+.staff-page h1 {
+  font-size: clamp(40px, 5.8vw, 72px);
+  color: var(--red);
+}
+.staff-page h2 {
+  font-size: 29px;
+}
+.staff-page button:disabled {
+  opacity: 0.55;
+}
+.staff-page button,
+.staff-page a {
+  touch-action: manipulation;
+}
+.staff-logo {
+  display: inline-block;
+  color: var(--red);
+  text-decoration: none;
+  flex: none;
+}
+.staff-logo .logo {
+  font-size: 35px;
+}
+.staff-page .staff-action,
+.staff-page .staff-plain,
+.staff-return,
+.staff-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  border-radius: 999px;
+  padding: 8px 16px;
+  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.staff-page .staff-action {
+  color: #fffaf0;
+  background: var(--red);
+}
+.staff-page .staff-action:hover {
+  background: #8d1c10;
+}
+.staff-page .staff-plain {
+  border: 1px solid var(--line);
+}
+.staff-page .staff-plain:hover,
+.staff-cancel:hover,
+.staff-date button:hover {
+  background: #f7e4c5;
+}
+.staff-page :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #cbb491;
+  background: #fffdf7;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+}
+.staff-page :is(select, input[type="date"]) {
+  cursor: pointer;
+}
+.staff-alert {
+  color: #8d1c10;
+  background: #fee3d1;
+  border-inline-start: 4px solid var(--red);
+  padding: 12px 16px;
+  font-weight: 500;
+}
+.staff-alert button {
+  margin-left: 6px;
+  text-decoration: underline;
+}
+.staff-wait {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+  padding: 30px;
+}
+.staff-signin {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  min-height: 100dvh;
+}
+.staff-scene {
+  padding: clamp(24px, 4vw, 60px);
+  background:
+    linear-gradient(#241008aa, transparent 33%),
+    url("/images/interior.webp") center center/cover;
+}
+.staff-scene .staff-logo {
+  color: var(--cream);
+}
+.staff-scene .logo {
+  font-size: clamp(38px, 4.5vw, 66px);
+}
+.staff-signin-pane {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  padding: 72px clamp(24px, 5vw, 80px) 90px;
+}
+.staff-signin-pane:after,
+.staff-bar:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  background: var(--checker);
+}
+.staff-signin form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: min(100%, 410px);
+  margin: 0;
+}
+.staff-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.staff-signin h1 {
+  margin: 12px 0 14px;
+  font-size: clamp(48px, 5.6vw, 78px);
+}
+.staff-signin h1 + p {
+  font-size: 17px;
+  max-width: 34ch;
+  color: var(--muted);
+}
+.staff-signin label {
+  margin: 32px 0 8px;
+}
+.staff-password {
+  position: relative;
+}
+.staff-password input {
+  min-height: 50px;
+  padding-right: 54px;
+}
+.staff-password button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 50px;
+  display: grid;
+  place-items: center;
+}
+.staff-signin .staff-action {
+  min-height: 50px;
+  margin-top: 20px;
+  font-size: 16px;
+}
+.staff-signin .staff-alert {
+  margin-top: 15px;
+}
+.staff-return {
+  margin: 18px auto 0;
+  color: var(--red);
+}
+.staff-return:hover {
+  text-decoration: underline;
+}
+.staff-wrap {
+  width: min(1180px, 92%);
+  margin: 0 auto;
+}
+.staff-bar {
+  position: relative;
+  background: var(--cream);
+  padding-bottom: 14px;
+}
+.staff-bar:after {
+  height: 14px;
+  background-size: 14px 14px;
+}
+.staff-bar .staff-wrap,
+.staff-intro,
+.staff-tools,
+.staff-date,
+.staff-switch,
+.staff-filter,
+.staff-change,
+.staff-ticket-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.staff-bar .staff-wrap {
+  min-height: 84px;
+}
+.staff-bar .staff-logo {
+  margin-right: auto;
+}
+.staff-update {
+  color: var(--muted);
+  font-size: 13px;
+  margin-right: 6px;
+}
+.staff-turn {
+  animation: staff-turn 1s linear infinite;
+}
+@keyframes staff-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.staff-board {
+  padding: clamp(24px, 4vw, 60px) 0 72px;
+}
+.staff-intro,
+.staff-tools,
+.staff-ticket-head {
+  justify-content: space-between;
+}
+.staff-intro,
+.staff-tools {
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.staff-date {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fffdf7;
+  gap: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.staff-date input {
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  width: auto;
+  text-align: center;
+  font-weight: 700;
+}
+.staff-date button {
+  padding: 0 12px;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+}
+.staff-date button:last-child {
+  color: var(--red);
+  border-left: 1px solid var(--line);
+  padding: 0 18px;
+}
+.staff-date :focus-visible {
+  outline-offset: -3px;
+}
+.staff-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 30px 0 40px;
+  background: var(--cream);
+  border-block: 1px solid var(--line);
+  padding: 22px 0;
+}
+.staff-stats div {
+  padding: 0 clamp(16px, 2.5vw, 35px);
+  border-left: 1px solid var(--line);
+}
+.staff-stats div:first-child {
+  border: 0;
+}
+.staff-stats dt,
+.staff-bookings th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.staff-stats dd {
+  margin: 8px 0 0;
+  font-size: clamp(29px, 2.8vw, 42px);
+  overflow-wrap: anywhere;
+}
+.staff-tools {
+  margin: 26px 0 18px;
+}
+.staff-switch {
+  gap: 22px;
+}
+.staff-switch button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 17px;
+}
+.staff-switch button[aria-pressed="true"] {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+.staff-filter select {
+  width: auto;
+}
+.staff-search {
+  position: relative;
+}
+.staff-search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--muted);
+}
+.staff-search input {
+  padding-left: 39px;
+}
+.staff-bookings,
+.staff-ticket,
+.staff-empty {
+  background: #fffdf7;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.staff-bookings {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  table-layout: fixed;
+}
+.staff-bookings th {
+  background: var(--cream);
+  padding: 14px 10px;
+}
+.staff-bookings th:first-child {
+  border-top-left-radius: 13px;
+  width: 14%;
+}
+.staff-bookings th:nth-child(2) {
+  width: 21%;
+}
+.staff-bookings th:nth-child(3) {
+  width: 14%;
+}
+.staff-bookings th:nth-child(4) {
+  width: 15%;
+}
+.staff-bookings th:last-child {
+  border-top-right-radius: 13px;
+  width: 196px;
+}
+.staff-bookings td {
+  padding: 19px 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.staff-bookings td:first-child,
+.staff-bookings th:first-child {
+  padding-left: 22px;
+}
+.staff-bookings tbody tr:hover {
+  background: #ffefd450;
+}
+.staff-bookings tr:last-child td:first-child {
+  border-bottom-left-radius: 13px;
+}
+.staff-bookings tr:last-child td:last-child {
+  border-bottom-right-radius: 13px;
+}
+.staff-muted,
+.staff-page small,
+.staff-phone {
+  font-size: 14px;
+  color: var(--muted);
+}
+.staff-page small {
+  display: block;
+  margin-top: 4px;
+}
+.staff-phone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  text-decoration: none;
+  width: fit-content;
+}
+.staff-phone:hover {
+  text-decoration: underline;
+}
+.staff-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.staff-status:before {
+  content: "";
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.staff-status:is([data-status="confirmed"], [data-status="received"]) {
+  color: #95520a;
+}
+.staff-status:is([data-status="seated"], [data-status="ready"]) {
+  color: #0b6552;
+}
+.staff-status:is([data-status="completed"], [data-status="served"]) {
+  color: #6f675e;
+}
+.staff-status[data-status="cancelled"] {
+  color: #bd2514;
+}
+.staff-status[data-status="preparing"] {
+  color: #82550a;
+}
+.staff-bookings details summary {
+  cursor: pointer;
+  color: var(--red);
+  font-weight: 700;
+  padding: 0 0 6px;
+  min-height: 28px;
+}
+.staff-bookings .staff-items {
+  font-size: 13px;
+}
+.staff-change {
+  gap: 4px;
+}
+.staff-cancel {
+  padding-inline: 10px;
+  color: var(--red);
+}
+.staff-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(336px, 100%), 1fr));
+  gap: 18px;
+}
+.staff-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.staff-ticket-head {
+  margin-bottom: 15px;
+}
+.staff-ticket-head h2 {
+  color: var(--red);
+}
+.staff-items ul {
+  list-style: none;
+  padding: 14px 0;
+  margin: 16px 0 10px;
+  border-block: 1px dashed #ac9676;
+  display: grid;
+  gap: 8px;
+}
+.staff-items li,
+.staff-items > div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.staff-items li span:last-child,
+.staff-items strong:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.staff-ticket .staff-items {
+  flex: 1;
+  margin-bottom: 22px;
+}
+.staff-empty {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+  padding: 50px 20px;
+  gap: 12px;
+  min-height: 260px;
+  color: var(--muted);
+}
+.staff-empty h2,
+.staff-empty svg {
+  color: var(--red);
+}
+.staff-confirm {
+  width: min(445px, 92vw);
+  padding: 32px;
+  overflow: auto;
+}
+.staff-confirm h2 {
+  margin-bottom: 14px;
+}
+.staff-confirm p {
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+}
+.staff-confirm .staff-change {
+  justify-content: flex-end;
+  margin-top: 28px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1000px) {
+  .staff-bookings,
+  .staff-bookings tbody {
+    display: block;
+    background: none;
+    border: 0;
+  }
+  .staff-bookings thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .staff-bookings tr {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    align-items: start;
+    gap: 18px 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+    background: #fffdf7;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .staff-bookings td,
+  .staff-bookings td:first-child {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .staff-bookings td:last-child {
+    justify-self: end;
+  }
+  .staff-filter {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .staff-search {
+    min-width: 150px;
+  }
+}
+@media (max-width: 810px) {
+  .staff-signin {
+    grid-template-columns: 1fr;
+    grid-template-rows: clamp(142px, 27dvh, 305px) 1fr;
+  }
+  .staff-scene {
+    background-position: center 43%;
+  }
+  .staff-signin-pane {
+    padding: 36px 7% 55px;
+  }
+  .staff-filter {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .staff-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .staff-update {
+    display: none;
+  }
+  .staff-bar .staff-plain:first-of-type span {
+    display: none;
+  }
+  .staff-bar .staff-plain:first-of-type {
+    padding: 0;
+    width: 42px;
+  }
+}
+@media (max-width: 665px) {
+  .staff-wrap {
+    width: 90%;
+  }
+  .staff-bar .staff-wrap {
+    min-height: 72px;
+    gap: 8px;
+  }
+  .staff-bar .logo {
+    font-size: 28px;
+  }
+  .staff-bar .staff-plain {
+    padding: 8px 12px;
+  }
+  .staff-stats {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+    margin: 20px 0;
+    padding: 15px 0;
+  }
+  .staff-stats div:nth-child(odd) {
+    border: 0;
+  }
+  .staff-stats dt {
+    font-size: 11px;
+  }
+  .staff-stats dd {
+    font-size: 26px;
+    margin-top: 4px;
+  }
+  .staff-tools {
+    margin-top: 15px;
+    gap: 12px;
+  }
+  .staff-switch {
+    gap: 16px;
+  }
+  .staff-switch button {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .staff-filter {
+    gap: 6px;
+  }
+  .staff-filter select {
+    padding-inline: 6px;
+    max-width: 43%;
+  }
+  .staff-date {
+    width: 100%;
+  }
+  .staff-date input {
+    flex: 1;
+    width: 0;
+    padding: 6px;
+  }
+  .staff-date button {
+    padding: 0 9px;
+  }
+  .staff-date button:last-child {
+    padding: 0 13px;
+  }
+  .staff-bookings tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 14px 10px;
+    padding: 18px;
+  }
+  .staff-bookings td:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  .staff-bookings td:last-child {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .staff-bookings .staff-change {
+    gap: 12px;
+  }
+  .staff-bookings .staff-action {
+    flex: 1;
+  }
+  .staff-bookings td:last-child:has(.staff-change:empty) {
+    display: none;
+  }
+  .staff-confirm {
+    padding: 24px;
+  }
+  .staff-confirm .staff-change button {
+    width: 100%;
+  }
+}
+@media (max-width: 365px) {
+  .staff-switch svg,
+  .staff-search svg {
+    display: none;
+  }
+  .staff-search input {
+    padding-inline: 9px;
+  }
+  .staff-ticket {
+    padding: 18px;
+  }
+}

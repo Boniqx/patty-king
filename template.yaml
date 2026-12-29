@@ -1,0 +1,387 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Patty King serves the Next.js export and reservation API on one HTTPS origin with a private PostgreSQL database and an operator-only migration function.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  MultiAZ:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: Provision an RDS standby in another availability zone.
+  DeletionProtection:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: Set to false in a stack update before deleting the database.
+  WebConcurrency:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    MaxValue: 20
+    Description: Cap simultaneous web requests to bound database connections.
+
+Conditions:
+  UseStandby: !Equals [!Ref MultiAZ, 'true']
+  ProtectDatabase: !Equals [!Ref DeletionProtection, 'true']
+
+Transform: AWS::Serverless-2016-10-31
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 512
+    VpcConfig:
+      SecurityGroupIds: [!GetAtt FunctionGroup.GroupId]
+      SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+    Environment:
+      Variables:
+        PGHOST: !GetAtt Database.Endpoint.Address
+        PGDATABASE: pattyking
+        APP_DB_SECRET_ARN: !Ref AppDatabaseSecret
+        NODE_EXTRA_CA_CERTS: /var/runtime/ca-cert.pem
+
+Resources:
+  Network:
+    Type: AWS::EC2::VPC
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep the database and functions off public networks without a NAT gateway.
+        must: [Private endpoint DNS requires both VPC DNS settings.]
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The first private subnet supports Lambda and RDS network interfaces.
+    Properties:
+      VpcId: !Ref Network
+      CidrBlock: 10.42.0.0/24
+      MapPublicIpOnLaunch: false
+      AvailabilityZone: !Select [0, !GetAZs '']
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: RDS needs subnet coverage across availability zones even without a standby.
+        must: [Keep in a different zone from SubnetA.]
+    Properties:
+      VpcId: !Ref Network
+      CidrBlock: 10.42.1.0/24
+      MapPublicIpOnLaunch: false
+      AvailabilityZone: !Select [1, !GetAZs '']
+
+  DatabaseGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Only allow responses on established connections from application functions.
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Private PostgreSQL
+      SecurityGroupEgress:
+        - {IpProtocol: '-1', CidrIp: 127.0.0.1/32}
+
+  EndpointGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Limit the interface endpoint to calls from this application.
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Private Secrets Manager endpoint
+      SecurityGroupEgress:
+        - {IpProtocol: '-1', CidrIp: 127.0.0.1/32}
+
+  FunctionGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Restrict function egress to database and credential retrieval.
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Patty King functions
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          DestinationSecurityGroupId: !GetAtt DatabaseGroup.GroupId
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          DestinationSecurityGroupId: !GetAtt EndpointGroup.GroupId
+
+  PostgresIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Separate rules avoid circular references between security groups.
+    Properties:
+      GroupId: !GetAtt DatabaseGroup.GroupId
+      SourceSecurityGroupId: !GetAtt FunctionGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+
+  EndpointIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Allow only HTTPS from the two functions to the private endpoint.
+    Properties:
+      GroupId: !GetAtt EndpointGroup.GroupId
+      SourceSecurityGroupId: !GetAtt FunctionGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+
+  SecretsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Permit secret retrieval without a gateway to the internet.
+    Properties:
+      VpcId: !Ref Network
+      VpcEndpointType: Interface
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.secretsmanager
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+      SecurityGroupIds: [!GetAtt EndpointGroup.GroupId]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: secretsmanager:GetSecretValue
+            Resource:
+              - !Ref AppDatabaseSecret
+              - !Ref StaffSecret
+              - !GetAtt Database.MasterUserSecret.SecretArn
+
+  AppDatabaseSecret:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The runtime uses a limited database role whose password is set by the migration.
+        must: [Keep the generated value a single string and rerun migration after changing it.]
+    Properties:
+      Description: Patty King application database password
+      GenerateSecretString:
+        PasswordLength: 40
+        ExcludePunctuation: true
+
+  StaffSecret:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep the staff login independent of database credentials.
+    Properties:
+      Description: Patty King staff sign-in password
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludePunctuation: true
+
+  DataKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Retain access to encrypted database snapshots after stack deletion.
+        must: [Preserve the key while backups encrypted with it are needed.]
+    Properties:
+      Description: Patty King database, performance data and logs
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableAccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: EncryptStackLogs
+            Effect: Allow
+            Principal:
+              Service: !Sub logs.${AWS::Region}.${AWS::URLSuffix}
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:ReEncryptFrom
+              - kms:ReEncryptTo
+              - kms:GenerateDataKey
+              - kms:GenerateDataKeyWithoutPlaintext
+              - kms:DescribeKey
+            Resource: '*'
+            Condition:
+              ArnEquals:
+                kms:EncryptionContext:aws:logs:arn:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/pattyking/${AWS::StackName}/functions
+                  - !Sub
+                    - arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/rds/instance/pk-${Uuid}/postgresql
+                    - Uuid: !Select [2, !Split ['/', !Ref 'AWS::StackId']]
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep short-lived operational diagnostics with one stream per Lambda environment.
+    Properties:
+      LogGroupName: !Sub /pattyking/${AWS::StackName}/functions
+      KmsKeyId: !GetAtt DataKey.Arn
+      RetentionInDays: 14
+
+  DatabaseLogs:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Precreate the encrypted PostgreSQL log destination before RDS exports to it.
+        must: [Match the database identifier and log encryption context.]
+    Properties:
+      LogGroupName: !Sub
+        - /aws/rds/instance/pk-${Uuid}/postgresql
+        - Uuid: !Select [2, !Split ['/', !Ref 'AWS::StackId']]
+      KmsKeyId: !GetAtt DataKey.Arn
+      RetentionInDays: 14
+
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Place all database network interfaces in isolated subnets.
+    Properties:
+      DBSubnetGroupDescription: Patty King private database subnets
+      SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+
+  DatabaseParameters:
+    Type: AWS::RDS::DBParameterGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Enforce TLS for both staff and application database connections.
+        must: [Use the parameter family matching the engine major version.]
+    Properties:
+      Description: Patty King PostgreSQL settings
+      Family: postgres18
+      Parameters:
+        rds.force_ssl: '1'
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DependsOn: DatabaseLogs
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Persist table occupancy and preorders transactionally with a seven-day recovery window.
+        must: [Only the migration role may read master credentials., Keep storage private and encrypted.]
+        mutable: review-required
+    Properties:
+      DBInstanceIdentifier: !Sub
+        - pk-${Uuid}
+        - Uuid: !Select [2, !Split ['/', !Ref 'AWS::StackId']]
+      DBInstanceClass: db.t4g.micro
+      Engine: postgres
+      EngineVersion: '18'
+      AutoMinorVersionUpgrade: true
+      DBName: pattyking
+      Port: '5432'
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      DBParameterGroupName: !Ref DatabaseParameters
+      VPCSecurityGroups: [!GetAtt DatabaseGroup.GroupId]
+      PubliclyAccessible: false
+      MasterUsername: pkbootstrap
+      ManageMasterUserPassword: true
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      KmsKeyId: !GetAtt DataKey.Arn
+      BackupRetentionPeriod: 7
+      CopyTagsToSnapshot: true
+      MultiAZ: !If [UseStandby, true, false]
+      DeletionProtection: !If [ProtectDatabase, true, false]
+      EnablePerformanceInsights: true
+      PerformanceInsightsRetentionPeriod: 7
+      PerformanceInsightsKMSKeyId: !GetAtt DataKey.Arn
+      EnableCloudwatchLogsExports: [postgresql]
+      Tags:
+        - {Key: created_by, Value: rds-oss-skill}
+        - {Key: generation_model, Value: gpt-6}
+
+  WebApi:
+    Type: AWS::Serverless::HttpApi
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Serve the public site and API over HTTPS on the same origin as the staff session.
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 80
+        ThrottlingRateLimit: 50
+
+  Web:
+    Type: AWS::Serverless::Function
+    DependsOn: [SecretsEndpoint, EndpointIngress, PostgresIngress]
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Bound concurrent database clients for a small restaurant.
+        must: [Never grant the web process access to the master user secret.]
+    Properties:
+      CodeUri: .lambda/
+      Handler: index.handler
+      Timeout: 25
+      ReservedConcurrentExecutions: !Ref WebConcurrency
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Environment:
+        Variables:
+          STAFF_SECRET_ARN: !Ref StaffSecret
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: [!Ref StaffSecret, !Ref AppDatabaseSecret]
+      Events:
+        SiteAndApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WebApi
+
+  Migration:
+    Type: AWS::Serverless::Function
+    DependsOn: [SecretsEndpoint, EndpointIngress, PostgresIngress]
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Only authorized operators run schema changes and provision the runtime role.
+        must: [Do not expose through API Gateway.]
+    Properties:
+      CodeUri: .lambda/
+      Handler: index.migrate
+      Timeout: 120
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Environment:
+        Variables:
+          MASTER_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: [!GetAtt Database.MasterUserSecret.SecretArn, !Ref AppDatabaseSecret]
+
+Outputs:
+  SiteUrl:
+    Description: Site and API origin after running the migration
+    Value: !Sub https://${WebApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/
+  MigrationFunctionName:
+    Description: Invoke directly after each deploy to initialize or update the schema
+    Value: !Ref Migration
+  StaffSecretArn:
+    Description: Retrieve this secret in Secrets Manager to sign in at /admin
+    Value: !Ref StaffSecret
